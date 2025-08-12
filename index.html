@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Formatter</title>
+
+<!-- CodeMirror CSS -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/darcula.min.css">
+
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background-color: #1e1e1e;
+        color: #fff;
+    }
+    header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 20px;
+        background-color: #2a2a2a;
+    }
+    header h1 {
+        margin: 0;
+        font-weight: 600;
+        font-size: 18px;
+    }
+    header span {
+        font-size: 12px;
+        font-weight: normal;
+    }
+    main {
+        display: flex;
+        height: calc(100vh - 50px);
+    }
+    .editor-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: auto;
+    }
+    .actions {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 10px;
+        background-color: #1e1e1e;
+        gap: 10px;
+    }
+    .btn {
+        padding: 10px;
+        border: none;
+        cursor: pointer;
+        font-weight: 500;
+        margin: 5px 0;
+        font-size: 14px;
+        border-radius: 4px;
+        transition: background 0.2s;
+        width: 100%;
+    }
+    .btn-primary {
+        color: #FFFFFF;
+        background-color: #4D9DE0;
+    }
+    .btn-primary:hover {
+        background-color: #5CAAE9;
+    }
+    .btn-secondary {
+        color: #FFFFFF;
+        background-color: #4BB3A4;
+    }
+    .btn-secondary:hover {
+        background-color: #58BFAF;
+    }
+    .btn:disabled {
+        background-color: #6C757D;
+        color: #f0f0f0;
+        cursor: not-allowed;
+        opacity: 0.8;
+    }
+    .counter {
+        background-color: #2a2a2a;
+        padding: 5px 10px;
+        font-size: 12px;
+        border-top: 1px solid #333;
+        text-align: right;
+    }
+    .CodeMirror {
+        height: 100%;
+        font-size: 14px;
+        background-color: #252526 !important;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>JSON Formatter</h1>
+    <span>Made with ❤️</span>
+</header>
+
+<main>
+    <!-- Input -->
+    <div class="editor-container">
+        <textarea id="input"></textarea>
+        <div id="inputCounter" class="counter">Line: 0 - Length: 0</div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+        <button class="btn btn-primary" id="beautifyBtn">Format / Beautify</button>
+        <button class="btn btn-secondary" id="minifyBtn">Compact / Minify</button>
+        <button class="btn btn-secondary" id="copyBtn" disabled>Copy</button>
+    </div>
+
+    <!-- Output -->
+    <div class="editor-container">
+        <textarea id="output"></textarea>
+        <div id="outputCounter" class="counter">Line: 0 - Length: 0</div>
+    </div>
+</main>
+
+<!-- CodeMirror JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js"></script>
+
+<script>
+    // Initialize CodeMirror Editors
+    const inputEditor = CodeMirror.fromTextArea(document.getElementById("input"), {
+        mode: "application/json",
+        theme: "darcula",
+        lineNumbers: true,
+        indentUnit: 4,
+        smartIndent: true,
+        tabSize: 4,
+        extraKeys: { Tab: cm => cm.replaceSelection("    ") }
+    });
+
+    const outputEditor = CodeMirror.fromTextArea(document.getElementById("output"), {
+        mode: "application/json",
+        theme: "darcula",
+        lineNumbers: true,
+        readOnly: true
+    });
+
+    const beautifyBtn = document.getElementById("beautifyBtn");
+    const minifyBtn = document.getElementById("minifyBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const inputCounter = document.getElementById("inputCounter");
+    const outputCounter = document.getElementById("outputCounter");
+
+    function updateCounters() {
+        inputCounter.textContent = `Line: ${inputEditor.lineCount()} - Length: ${inputEditor.getValue().length}`;
+        outputCounter.textContent = `Line: ${outputEditor.lineCount()} - Length: ${outputEditor.getValue().length}`;
+    }
+
+    inputEditor.on("change", updateCounters);
+    outputEditor.on("change", updateCounters);
+
+    function formatJSON(minify = false) {
+        const input = inputEditor.getValue();
+        try {
+            const parsed = JSON.parse(input);
+            const formatted = minify ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 4);
+            outputEditor.setValue(formatted);
+            copyBtn.disabled = false;
+        } catch (e) {
+            outputEditor.setValue(`Error: ${e.message}`);
+            copyBtn.disabled = true;
+        }
+        updateCounters();
+    }
+
+    beautifyBtn.addEventListener("click", () => formatJSON(false));
+    minifyBtn.addEventListener("click", () => formatJSON(true));
+
+    copyBtn.addEventListener("click", () => {
+        navigator.clipboard.writeText(outputEditor.getValue()).then(() => {
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => copyBtn.textContent = "Copy", 1500);
+        });
+    });
+
+    updateCounters();
+</script>
+</body>
+</html>
